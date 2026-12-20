@@ -1,0 +1,75 @@
+# Merit for Jira
+#
+# Two surfaces share one verdict engine:
+#   - Jira global page: check one work item, or review a project
+#   - Issue panel: the same Merit Report inside a work item
+#
+# Every verdict is deterministic: a claim is holds, broken or unverifiable
+# based on evidence read from Teamwork Graph and Jira. A person always makes
+# the final decision.
+modules:
+  jira:globalPage:
+    - key: merit-portfolio
+      resource: main-ui-kit/entry
+      resolver:
+        function: resolver-global
+      render: native
+      title: Merit
+  jira:issuePanel:
+    - key: merit-issue-panel
+      resource: main-ui-kit/entry-2
+      resolver:
+        function: resolver-issue
+      render: native
+      title: Merit
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  function:
+    - key: resolver-global
+      handler: jira-global-page.handler
+    - key: resolver-issue
+      handler: jira-issue-panel.handler
+resources:
+  - key: main-ui-kit
+    path: src/frontend/main-ui-kit
+    entry:
+      entry: jira-global-page.jsx
+      entry-2: jira-issue-panel.jsx
+
+# Teamwork Graph scopes are per object type, not per product.
+# A missing scope does NOT throw: the query succeeds and silently returns
+# fewer rows. That is why every object type we traverse is listed here,
+# including intermediate hops (the goal is reached through the work item).
+permissions:
+  scopes:
+    # Read work items, links, and project/issue metadata used by the reports.
+    - read:jira-work
+    # Write only when a person records a decision: the merit.record issue
+    # property, the cited audit comment, and the optional done transition.
+    - write:jira-work
+    - read:graph:issue:jira
+    - read:graph:issue-status:jira
+    - read:graph:project:jira
+    - read:graph:user:atlassian
+    - read:graph:goal:atlassian
+    - read:graph:team:atlassian
+    # Delivery evidence can arrive as any development artifact, not just a PR.
+    # The graph silently drops types we did not request, so list each one.
+    # read:deployment-info:jira lets the graph resolve deployments that were
+    # recorded in Jira itself (for example through the Deployments REST API);
+    # without it those artifacts come back as null nodes and the whole artifact
+    # read fails.
+    - read:deployment-info:jira
+    - read:graph:pull-request:external
+    - read:graph:commit:external
+    - read:graph:branch:external
+    - read:graph:build:external
+    - read:graph:deployment:external
+    - read:graph:design:external
+    - read:graph:repository:external
+
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/0bae1b9a-63f6-4848-993f-7dab83926286

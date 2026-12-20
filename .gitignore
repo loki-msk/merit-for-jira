@@ -1,0 +1,14 @@
+# Dependencies and build output
+node_modules/
+.forge/
+
+# Local environment and logs
+.env
+.env.*
+*.log
+
+# Editor and OS noise
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
